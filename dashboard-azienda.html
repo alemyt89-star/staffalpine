@@ -360,6 +360,38 @@
     </div>
   </div>
 
+  <!-- CONSENSO PRESENTAZIONE OFFERTE (STELLA) -->
+  <div id="modal-consenso-stella" class="modal-overlay" style="display:none;">
+    <div class="modal-box" style="max-width:520px;padding:30px 28px;">
+      <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--scuro);margin-bottom:14px;">🌼 Stella può presentare le tue offerte?</h2>
+      <p style="font-size:14px;line-height:1.6;color:var(--testo);margin-bottom:12px;">
+        Stella è la voce di StaffAlpine su Instagram e Facebook: un personaggio creato con l'intelligenza artificiale.
+        Se sei d'accordo, potrà presentare le offerte che pubblichi in un breve video o post, per farle arrivare a più professionisti.
+      </p>
+      <div style="background:var(--grigio);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.6;color:var(--testo);margin-bottom:14px;">
+        <strong>Cosa diciamo:</strong> ruolo, località, periodo e condizioni dell'offerta.<br>
+        <strong>Il nome dell'azienda:</strong> solo se lo autorizzi con la seconda casella.
+      </div>
+      <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--testo);cursor:pointer;margin-bottom:10px;">
+        <input type="checkbox" id="consenso-stella-check" onchange="sincronizzaConsensoStella('consenso-stella-check','consenso-stella-nome-check')" style="margin-top:3px;flex-shrink:0;width:18px;height:18px;cursor:pointer;accent-color:#2d6a4f;">
+        <span>Acconsento a che StaffAlpine presenti le mie offerte sui propri canali social.</span>
+      </label>
+      <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--testo);cursor:pointer;">
+        <input type="checkbox" id="consenso-stella-nome-check" disabled style="margin-top:3px;flex-shrink:0;width:18px;height:18px;cursor:pointer;accent-color:#2d6a4f;">
+        <span>Stella può citare anche il nome della mia azienda.</span>
+      </label>
+      <p style="font-size:12px;line-height:1.5;color:var(--pietra);margin-top:12px;">
+        È facoltativo: se non spunti la prima casella le tue offerte non verranno presentate e su StaffAlpine non cambia nulla.
+        Puoi cambiare idea quando vuoi dalla scheda «Profilo».
+        Dettagli nell'<a href="informativa-privacy.html" target="_blank" style="color:var(--verde);">informativa privacy</a>.
+      </p>
+      <div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;">
+        <button class="btn-primary" style="flex:1;justify-content:center;" onclick="salvaConsensoStella()">Salva la mia scelta</button>
+        <button class="btn-secondary" onclick="rimandaConsensoStella()">Chiedimelo più tardi</button>
+      </div>
+    </div>
+  </div>
+
   <!-- NAVBAR -->
   <nav class="main-nav">
     <a href="#" class="nav-logo" onclick="return false;"><img src="stella-alpina.svg" alt="">StaffAlpine</a>
@@ -603,6 +635,17 @@
         <div class="form-group">
           <label class="form-label">Sito Web (opzionale)</label>
           <input type="url" id="az-sito" class="form-control" placeholder="https://www.tuohotel.it">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Presentazione sui social</label>
+          <label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--testo);cursor:pointer;margin-bottom:8px;">
+            <input type="checkbox" id="az-consenso-stella" onchange="sincronizzaConsensoStella('az-consenso-stella','az-consenso-stella-nome')" style="margin-top:3px;flex-shrink:0;width:16px;height:16px;cursor:pointer;accent-color:#2d6a4f;">
+            <span>Acconsento a che Stella presenti le mie offerte sui canali social di StaffAlpine.</span>
+          </label>
+          <label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;color:var(--testo);cursor:pointer;">
+            <input type="checkbox" id="az-consenso-stella-nome" disabled style="margin-top:3px;flex-shrink:0;width:16px;height:16px;cursor:pointer;accent-color:#2d6a4f;">
+            <span>Stella può citare anche il nome della mia azienda.</span>
+          </label>
         </div>
         <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;">
           <button class="btn-primary" onclick="salvaProfiloAzienda()">💾 Salva Profilo</button>
@@ -920,6 +963,9 @@
       caricaProfiloAziendaDaProfilo(profilo);
       // Mostra onboarding solo al primo accesso
       mostraOnboarding();
+      window._consensoStella = profilo.consenso_stella;
+      window._consensoStellaNome = profilo.consenso_stella_nome === true;
+      mostraConsensoStella();
       if(_isPremium){
         caricaDatabaseLavoratori();
         caricaTutteLeRecensioni();
@@ -1353,6 +1399,7 @@
       if(profilo.num_dipendenti) document.getElementById('az-dipendenti').value=profilo.num_dipendenti;
       if(profilo.zona) document.getElementById('az-zona').value=profilo.zona;
       if(profilo.sito_web) document.getElementById('az-sito').value=profilo.sito_web;
+      impostaConsensoStellaForm(profilo);
       if(profilo.foto_url) document.getElementById('az-foto-preview').innerHTML=`<img src="${profilo.foto_url}" style="width:100%;height:100%;object-fit:cover;">`;
       const ct=profilo.tipi_contratto?JSON.parse(profilo.tipi_contratto):[];
       if(ct.includes('Stagionale')) document.getElementById('ct-stagionale').checked=true;
@@ -1388,6 +1435,7 @@
       if(profilo.num_dipendenti)document.getElementById('az-dipendenti').value=profilo.num_dipendenti;
       if(profilo.zona)document.getElementById('az-zona').value=profilo.zona;
       if(profilo.sito_web)document.getElementById('az-sito').value=profilo.sito_web;
+      impostaConsensoStellaForm(profilo);
       if(profilo.foto_url){
         document.getElementById('az-foto-preview').innerHTML=`<img src="${profilo.foto_url}" style="width:100%;height:100%;object-fit:cover;">`;
       }
@@ -1424,7 +1472,8 @@
         zona: document.getElementById('az-zona').value,
         sito_web: document.getElementById('az-sito').value,
         tipi_contratto: JSON.stringify(ct),
-        lingue_richieste: JSON.stringify(lng)
+        lingue_richieste: JSON.stringify(lng),
+        ...consensoStellaUpdate()
       };
 
       // Mostra subito la view con anteprima locale
@@ -1726,6 +1775,68 @@
       if(badge){ badge.style.display=n>0?'inline-block':'none'; badge.innerText=n; }
     }
 
+    // ══ CONSENSO PRESENTAZIONE OFFERTE (STELLA) ══
+    // consenso_stella: null = non ancora chiesto, true = acconsente, false = non acconsente
+    // consenso_stella_nome: true = si può citare il nome dell'azienda
+    function sincronizzaConsensoStella(idPrincipale, idNome){
+      const a = document.getElementById(idPrincipale), b = document.getElementById(idNome);
+      if(!a || !b) return;
+      b.disabled = !a.checked;
+      if(!a.checked) b.checked = false;
+    }
+
+    function impostaConsensoStellaForm(profilo){
+      const a = document.getElementById('az-consenso-stella'), b = document.getElementById('az-consenso-stella-nome');
+      if(!a || !b) return;
+      a.checked = profilo.consenso_stella === true;
+      b.checked = profilo.consenso_stella === true && profilo.consenso_stella_nome === true;
+      b.disabled = !a.checked;
+    }
+
+    function mostraConsensoStella(){
+      if(window._consensoStella === true || window._consensoStella === false) return;
+      if(document.getElementById('onboarding-overlay').style.display === 'flex') return;
+      try{ if(sessionStorage.getItem('sa_stella_dopo')) return; }catch(e){}
+      document.getElementById('consenso-stella-check').checked = false;
+      document.getElementById('consenso-stella-nome-check').checked = false;
+      document.getElementById('consenso-stella-nome-check').disabled = true;
+      document.getElementById('modal-consenso-stella').style.display = 'flex';
+    }
+
+    function rimandaConsensoStella(){
+      try{ sessionStorage.setItem('sa_stella_dopo','1'); }catch(e){}
+      document.getElementById('modal-consenso-stella').style.display = 'none';
+    }
+
+    async function salvaConsensoStella(){
+      const scelta = document.getElementById('consenso-stella-check').checked;
+      const nome = scelta && document.getElementById('consenso-stella-nome-check').checked;
+      const{data:{user}}=await supabaseClient.auth.getUser();
+      if(!user){ window.location.replace('login.html'); return; }
+      const{error}=await supabaseClient.from('profili_aziende')
+        .update({consenso_stella: scelta, consenso_stella_nome: nome, consenso_stella_il: new Date().toISOString()})
+        .eq('id', user.id);
+      if(error){ alert("Errore nel salvataggio: " + error.message); return; }
+      window._consensoStella = scelta;
+      window._consensoStellaNome = nome;
+      impostaConsensoStellaForm({consenso_stella: scelta, consenso_stella_nome: nome});
+      document.getElementById('modal-consenso-stella').style.display = 'none';
+    }
+
+    // Usata dal salvataggio del Profilo: aggiorna il consenso solo se è cambiato
+    function consensoStellaUpdate(){
+      const a = document.getElementById('az-consenso-stella'), b = document.getElementById('az-consenso-stella-nome');
+      if(!a || !b) return {};
+      const scelta = a.checked, nome = scelta && b.checked;
+      const prima = window._consensoStella, primaNome = window._consensoStellaNome === true;
+      const maiChiesto = prima !== true && prima !== false;
+      if(maiChiesto && !scelta) return {};
+      if(!maiChiesto && scelta === prima && nome === primaNome) return {};
+      window._consensoStella = scelta;
+      window._consensoStellaNome = nome;
+      return {consenso_stella: scelta, consenso_stella_nome: nome, consenso_stella_il: new Date().toISOString()};
+    }
+
     // ══ ONBOARDING ══
     const OB_KEY = 'staffalpine_onboarding_v1';
     let _obStep = 1;
@@ -1801,6 +1912,7 @@
       document.getElementById('onboarding-overlay').style.display = 'none';
       // Vai direttamente al tab profilo al primo accesso
       showTab('profilo-az', document.querySelector('.tab-btn[onclick*="profilo-az"]'));
+      mostraConsensoStella();
     }
 
     async function eliminaProfiloAzienda(){
