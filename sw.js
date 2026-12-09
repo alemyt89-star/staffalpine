@@ -1,4 +1,4 @@
-const CACHE_NAME = 'staffalpine-v23';
+const CACHE_NAME = 'staffalpine-v24';
 const urlsToCache = [
   '/index.html',
   '/login.html',
