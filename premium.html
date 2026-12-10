@@ -124,7 +124,7 @@ mostraTastoAdminSeAutorizzato();
             const settore = document.getElementById('filter-settore').value;
             const localita = document.getElementById('filter-localita').value;
 
-            let query = supabaseClient.from('esperienze_lavoratori').select('*');
+            let query = supabaseClient.from('profili_professionisti').select('*');
             if (settore) query = query.eq('settore', settore);
             if (localita) query = query.eq('localita_preferita', localita);
 

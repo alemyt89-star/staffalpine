@@ -1085,6 +1085,17 @@
       `;
     }
 
+    // Rende innocuo un testo scritto da un utente prima di mostrarlo nella pagina
+    function escH(v){
+      if(v===null||v===undefined) return '';
+      return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    // I profili arrivano dalla vista "profili_professionisti": solo dati non identificativi
+    let _talentiMap = {};
+    function apriModaleLavoratoreId(id){
+      if(_talentiMap[id]) apriModaleLavoratore(_talentiMap[id]);
+    }
+
     async function caricaDatabaseLavoratori(){
       const container=document.getElementById('lista-talenti');
       if(!container)return;
@@ -1092,7 +1103,7 @@
 
       const localita=document.getElementById('filtro-localita').value;
       const settore=document.getElementById('filtro-settore').value;
-      let query=supabaseClient.from('esperienze_lavoratori').select('*');
+      let query=supabaseClient.from('profili_professionisti').select('*');
       if(localita)query=query.eq('localita_preferita',localita);
       if(settore)query=query.eq('settore',settore);
       const{data:talenti,error}=await query;
@@ -1102,25 +1113,27 @@
         return;
       }
 
+      _talentiMap={};
+      talenti.forEach(w=>{_talentiMap[w.user_id]=w;});
       container.innerHTML=talenti.map(w=>{
         const certs=[w.cert_haccp&&'HACCP',w.cert_sicurezza&&'Sicurezza',w.cert_sommelier&&'Sommelier',w.cert_barman&&'Barman'].filter(Boolean);
         const expVerificata = w.exp1_verificata || w.exp2_verificata;
         return `
-          <div class="worker-card" style="cursor:pointer;" onclick="apriModaleLavoratore(${JSON.stringify(w).replace(/"/g,'&quot;')})">
+          <div class="worker-card" style="cursor:pointer;" onclick="apriModaleLavoratoreId('${escH(w.user_id)}')">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
-              <h3 class="worker-mansione">${w.mansione_principale}</h3>
-              <span class="badge-skill">${w.tipo_disponibilita}</span>
+              <h3 class="worker-mansione">${escH(w.mansione_principale)}</h3>
+              ${w.tipo_disponibilita?`<span class="badge-skill">${escH(w.tipo_disponibilita)}</span>`:''}
             </div>
             ${expVerificata ? '<span class="badge-verificato">✅ Esperienza Verificata</span>' : ''}
-            <p style="font-size:12px;color:var(--pietra);margin-bottom:10px;">📍 ${w.localita_preferita} · ${w.settore}</p>
+            <p style="font-size:12px;color:var(--pietra);margin-bottom:10px;">📍 ${escH([w.localita_preferita,w.settore].filter(Boolean).join(' · ')||'Zona non indicata')}</p>
             <div style="margin-bottom:8px;">
-              <span class="lang-badge">🇫🇷 ${w.lingua_francese}</span>
-              <span class="lang-badge">🇬🇧 ${w.lingua_inglese}</span>
+              ${w.lingua_francese?`<span class="lang-badge">🇫🇷 ${escH(w.lingua_francese)}</span>`:''}
+              ${w.lingua_inglese?`<span class="lang-badge">🇬🇧 ${escH(w.lingua_inglese)}</span>`:''}
             </div>
             ${certs.length>0?`<div style="margin-bottom:10px;">${certs.map(c=>`<span class="badge-cert">${c}</span>`).join('')}</div>`:''}
             <p style="font-size:11px;color:${w.bisogno_vitto_alloggio?'#e67e22':'var(--verde)'};margin-bottom:14px;">🏠 ${w.bisogno_vitto_alloggio?'Richiede Alloggio':'Indipendente'}</p>
             <div style="display:flex;gap:8px;">
-              <button class="btn-primary" style="flex:1;justify-content:center;" onclick="event.stopPropagation();apriModaleLavoratore(${JSON.stringify(w).replace(/"/g,'&quot;')})">👤 Vedi Profilo</button>
+              <button class="btn-primary" style="flex:1;justify-content:center;" onclick="event.stopPropagation();apriModaleLavoratoreId('${escH(w.user_id)}')">👤 Vedi Profilo</button>
             </div>
           </div>
         `;
@@ -1137,7 +1150,7 @@
       const pills = [];
       if(w.exp1_verificata || w.exp2_verificata)
         pills.push('<span class="modal-pill" style="background:rgba(46,125,50,0.25);color:#a5d6a7;font-weight:700;">✅ Esperienza Verificata</span>');
-      if(w.tipo_disponibilita) pills.push(`<span class="modal-pill">📅 ${w.tipo_disponibilita}</span>`);
+      if(w.tipo_disponibilita) pills.push(`<span class="modal-pill">📅 ${escH(w.tipo_disponibilita)}</span>`);
       pills.push(w.bisogno_vitto_alloggio
         ? '<span class="modal-pill orange">🏠 Richiede alloggio</span>'
         : '<span class="modal-pill green">🏠 Indipendente</span>');
@@ -1149,7 +1162,7 @@
       if(w.localita_preferita) infoItems.push({label:'Zona', val: '📍 '+w.localita_preferita});
       if(w.tipo_disponibilita) infoItems.push({label:'Tipo Contratto', val: w.tipo_disponibilita});
       if(w.disponibile_dal) infoItems.push({label:'Disponibile dal', val: new Date(w.disponibile_dal).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})});
-      document.getElementById('ml-info-grid').innerHTML = infoItems.map(i=>`<div class="modal-info-item"><div class="modal-info-label">${i.label}</div><div class="modal-info-val">${i.val}</div></div>`).join('');
+      document.getElementById('ml-info-grid').innerHTML = infoItems.map(i=>`<div class="modal-info-item"><div class="modal-info-label">${i.label}</div><div class="modal-info-val">${escH(i.val)}</div></div>`).join('');
       // Lingue
       const lingueMap = [
         {flag:'🇫🇷', nome:'Francese', val: w.lingua_francese},
@@ -1158,7 +1171,7 @@
         
       ];
       const lingueHTML = lingueMap.filter(l => l.val && l.val !== 'Nessuno')
-        .map(l => `<div class="modal-lang-item">${l.flag} ${l.nome} <span>${l.val}</span></div>`).join('');
+        .map(l => `<div class="modal-lang-item">${l.flag} ${l.nome} <span>${escH(l.val)}</span></div>`).join('');
       document.getElementById('ml-lingue').innerHTML = lingueHTML || '<span style="font-size:13px;color:var(--pietra);">Nessuna lingua indicata</span>';
       // Certificazioni
       const certs = [
@@ -1183,10 +1196,10 @@
           const periodo = (e.dal||e.al) ? `${fmtData(e.dal)} → ${fmtData(e.al)}` : '';
           return `<div class="exp-card" style="${e.verificata?'border-left-color:var(--verde);':''}">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-              <div class="exp-mansione">${e.mansione}${e.azienda?' · '+e.azienda:''}</div>
+              <div class="exp-mansione">${escH(e.mansione)}${e.azienda?' · '+escH(e.azienda):''}</div>
               ${e.verificata?'<span style="font-size:11px;font-weight:700;color:var(--verde);">✅ Verificata</span>':''}
             </div>
-            ${e.zona?`<div class="exp-zona">📍 ${e.zona}</div>`:''}
+            ${e.zona?`<div class="exp-zona">📍 ${escH(e.zona)}</div>`:''}
             ${periodo?`<div class="exp-periodo">📅 ${periodo}</div>`:''}
           </div>`;
         }).join('');
@@ -1200,7 +1213,7 @@
           <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--pietra);font-weight:600;display:block;margin-bottom:6px;">Il tuo messaggio</label>
           <textarea id="ml-messaggio" placeholder="Ciao, ho letto il tuo profilo e sarei interessato a proporti una collaborazione..."></textarea>
           <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--pietra);font-weight:600;display:block;margin-top:12px;margin-bottom:4px;">Il tuo contatto (email o telefono)</label>
-          <input type="text" id="ml-contatto" placeholder="es. info@hotel.it oppure +39 333 123456" value="${valContatto}">
+          <input type="text" id="ml-contatto" placeholder="es. info@hotel.it oppure +39 333 123456" value="${escH(valContatto)}">
           <div class="proposta-actions">
             <button class="btn-ghost" onclick="document.getElementById('modal-lavoratore').classList.remove('open');document.body.style.overflow='';">Annulla</button>
             <button class="btn-primary" onclick="inviaPropostaDaModale()">📩 Invia Proposta</button>
@@ -1226,33 +1239,22 @@
       const btn = document.querySelector('#ml-proposta-area .btn-primary');
       if(btn){ btn.disabled=true; btn.innerHTML='⏳ Invio...'; }
       const{data:{user}}=await supabaseClient.auth.getUser();
-      const{error}=await supabaseClient.from('notifiche_lavoratori').insert([{
+      const{data:nuovaProposta,error}=await supabaseClient.from('notifiche_lavoratori').insert([{
         lavoratore_id: _lavoratoreCorrente.user_id,
         azienda_id: user.id,
         nome_azienda: _nomeAzienda,
         contatto_azienda: contatto,
         messaggio: messaggio
-      }]);
+      }]).select('id').single();
       if(!error){
-        // Invia email di notifica al lavoratore
+        // Email di notifica al professionista: il server recupera da solo il suo indirizzo
         try{
-          // Recupera email del lavoratore dal suo profilo
-          const { data: profLav } = await supabaseClient
-            .from('esperienze_lavoratori')
-            .select('email, mansione_principale')
-            .eq('user_id', _lavoratoreCorrente.user_id)
-            .maybeSingle();
-          if(profLav && profLav.email){
+          const{data:{session}}=await supabaseClient.auth.getSession();
+          if(nuovaProposta && nuovaProposta.id && session && session.access_token){
             await fetch('/api/notifica-proposta-lavoratore', {
               method:'POST',
-              headers:{'Content-Type':'application/json'},
-              body: JSON.stringify({
-                emailLavoratore: profLav.email,
-                mansione: profLav.mansione_principale || 'Lavoratore',
-                nomeAzienda: _nomeAzienda,
-                messaggio: messaggio,
-                contatto: contatto
-              })
+              headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},
+              body: JSON.stringify({ notificaId: nuovaProposta.id })
             });
           }
         } catch(e){ console.log('Email notifica non inviata:', e); }
@@ -1272,14 +1274,20 @@
       }
     }
 
+    let _compatibiliMap = {};
+    function apriModalePropostaDirettaId(id){
+      const l=_compatibiliMap[id];
+      if(l) apriModalePropostaDiretta(l.user_id, l.mansione_principale||'', l.settore||'', l.localita_preferita||'');
+    }
+
     function apriModalePropostaDiretta(userId, mansione, settore, localita){
       _lavoratoreCorrente = { user_id: userId, mansione_principale: mansione, settore, localita_preferita: localita };
       document.getElementById('ml-mansione').innerText = mansione || '—';
       document.getElementById('ml-settore').innerText = [settore, localita].filter(Boolean).join(' · ');
       document.getElementById('ml-pills').innerHTML = '';
       document.getElementById('ml-info-grid').innerHTML = `
-        ${settore?`<div class="modal-info-item"><div class="modal-info-label">Settore</div><div class="modal-info-val">${settore}</div></div>`:''}
-        ${localita?`<div class="modal-info-item"><div class="modal-info-label">Zona</div><div class="modal-info-val">📍 ${localita}</div></div>`:''}`;
+        ${settore?`<div class="modal-info-item"><div class="modal-info-label">Settore</div><div class="modal-info-val">${escH(settore)}</div></div>`:''}
+        ${localita?`<div class="modal-info-item"><div class="modal-info-label">Zona</div><div class="modal-info-val">📍 ${escH(localita)}</div></div>`:''}`;
       document.getElementById('ml-lingue').innerHTML = '<span style="font-size:13px;color:var(--pietra);">Dati non disponibili da questa vista</span>';
       document.getElementById('ml-section-certs').style.display = 'none';
       document.getElementById('ml-section-exp').style.display = 'none';
@@ -1290,7 +1298,7 @@
           <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--pietra);font-weight:600;display:block;margin-bottom:6px;">Il tuo messaggio</label>
           <textarea id="ml-messaggio" placeholder="Ciao, sarei interessato a proporti una collaborazione..."></textarea>
           <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--pietra);font-weight:600;display:block;margin-top:12px;margin-bottom:4px;">Il tuo contatto (email o telefono)</label>
-          <input type="text" id="ml-contatto" placeholder="es. info@hotel.it oppure +39 333 123456" value="${valContatto}">
+          <input type="text" id="ml-contatto" placeholder="es. info@hotel.it oppure +39 333 123456" value="${escH(valContatto)}">
           <div class="proposta-actions">
             <button class="btn-ghost" onclick="document.getElementById('modal-lavoratore').classList.remove('open');document.body.style.overflow='';">Annulla</button>
             <button class="btn-primary" onclick="inviaPropostaDaModale()">📩 Invia Proposta</button>
@@ -1682,8 +1690,9 @@
 
       // Cerca lavoratori compatibili
       const ruoli = offerte.map(o => o.ruolo.toLowerCase().trim());
-      const{data:lavoratori} = await supabaseClient.from('esperienze_lavoratori').select('user_id,settore,mansione_principale,tipo_disponibilita,localita_preferita,lingua_francese,lingua_inglese,disponibile_dal');
+      const{data:lavoratori} = await supabaseClient.from('profili_professionisti').select('user_id,settore,mansione_principale,tipo_disponibilita,localita_preferita,lingua_francese,lingua_inglese,disponibile_dal');
 
+      (lavoratori || []).forEach(l=>{ _compatibiliMap[l.user_id]=l; });
       const compatibili = (lavoratori || []).filter(l => {
         const mansione = (l.mansione_principale || '').toLowerCase().trim();
         return ruoli.some(r => mansione.includes(r) || r.includes(mansione));
@@ -1704,16 +1713,16 @@
 
       container.innerHTML = compatibili.map((l, i) => `
         <div class="notifica-lav-card">
-          <h4>👤 Lavoratore #${i+1} — ${l.mansione_principale || 'Mansione N/D'}</h4>
+          <h4>👤 Professionista #${i+1} — ${escH(l.mansione_principale || 'Mansione non indicata')}</h4>
           <div class="lav-tags">
-            ${l.settore ? `<span class="lav-tag">🏷️ ${l.settore}</span>` : ''}
-            ${l.tipo_disponibilita ? `<span class="lav-tag">📅 ${l.tipo_disponibilita}</span>` : ''}
-            ${l.localita_preferita ? `<span class="lav-tag">📍 ${l.localita_preferita}</span>` : ''}
+            ${l.settore ? `<span class="lav-tag">🏷️ ${escH(l.settore)}</span>` : ''}
+            ${l.tipo_disponibilita ? `<span class="lav-tag">📅 ${escH(l.tipo_disponibilita)}</span>` : ''}
+            ${l.localita_preferita ? `<span class="lav-tag">📍 ${escH(l.localita_preferita)}</span>` : ''}
             ${l.disponibile_dal ? `<span class="lav-tag">🗓️ Dal ${new Date(l.disponibile_dal).toLocaleDateString('it-IT',{month:'long',year:'numeric'})}</span>` : ''}
-            ${l.lingua_francese && l.lingua_francese !== 'Nessuno' ? `<span class="lav-tag">🇫🇷 ${l.lingua_francese}</span>` : ''}
-            ${l.lingua_inglese && l.lingua_inglese !== 'Nessuno' ? `<span class="lav-tag">🇬🇧 ${l.lingua_inglese}</span>` : ''}
+            ${l.lingua_francese && l.lingua_francese !== 'Nessuno' ? `<span class="lav-tag">🇫🇷 ${escH(l.lingua_francese)}</span>` : ''}
+            ${l.lingua_inglese && l.lingua_inglese !== 'Nessuno' ? `<span class="lav-tag">🇬🇧 ${escH(l.lingua_inglese)}</span>` : ''}
           </div>
-          ${_isPremium ? `<button class="btn-primary" style="margin-top:12px;padding:8px 16px;font-size:13px;" onclick="apriModalePropostaDiretta('${l.user_id}','${(l.mansione_principale||'').replace(/'/g,"\\'")}','${(l.settore||'').replace(/'/g,"\\'")}','${(l.localita_preferita||'').replace(/'/g,"\\'")}')">📩 Invia Proposta</button>` : '<p style="font-size:12px;color:var(--pietra);margin-top:10px;">🔒 Attiva Premium per contattare il lavoratore</p>'}
+          ${_isPremium ? `<button class="btn-primary" style="margin-top:12px;padding:8px 16px;font-size:13px;" onclick="apriModalePropostaDirettaId('${escH(l.user_id)}')">📩 Invia Proposta</button>` : '<p style="font-size:12px;color:var(--pietra);margin-top:10px;">🔒 Attiva Premium per contattare il lavoratore</p>'}
         </div>
       `).join('');
     }
